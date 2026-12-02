@@ -69,12 +69,12 @@ flowchart LR
 
 ```sh
 npm install
-cp .env.example .env.local   # VITE_GEMINI_API_KEY
+cp .env.example .env.local   # GEMINI_API_KEY
 npm run dev                  # Express (share routes) + Vite
 npm run build
 ```
 
-The Gemini key is read on the client as `VITE_GEMINI_API_KEY`; restrict it to your domain in Google AI Studio. The Express server stores shared results in `shares/` and renders their Open Graph tags. `DEPLOYMENT.md` covers Vercel.
+The Gemini key stays on the server as `GEMINI_API_KEY`: the browser calls `/api/gemini` (a Vercel function, also mounted by `server.ts` locally), which forwards only the two allowed models. The Express server stores shared results in `shares/` and renders their Open Graph tags. `DEPLOYMENT.md` covers Vercel.
 
 ```
 App.tsx              upload, the decade queue, the polaroid table

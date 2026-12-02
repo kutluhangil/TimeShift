@@ -10,7 +10,6 @@
     "preview": "vite preview"
   },
   "dependencies": {
-    "@google/genai": "^1.14.0",
     "clsx": "^2.1.1",
     "express": "^5.2.1",
     "file-saver": "^2.0.5",

@@ -13,7 +13,7 @@
    - Add your Gemini API key (get it from https://ai.google.dev/)
 
    ```
-   VITE_GEMINI_API_KEY=your_api_key_here
+   GEMINI_API_KEY=your_api_key_here
    ```
 
 3. **Start Development Server**
@@ -33,7 +33,7 @@
 
 In the Vercel dashboard, go to **Settings → Environment Variables** and add:
 
-- **Key**: `VITE_GEMINI_API_KEY`
+- **Key**: `GEMINI_API_KEY`
 - **Value**: Your Gemini API key from https://ai.google.dev/
 - **Environments**: Select "Production", "Preview", and "Development"
 
@@ -52,7 +52,7 @@ Click "Deploy" and Vercel will automatically build and deploy your site.
 
 ### "GEMINI_API_KEY environment variable is not set"
 
-- Verify `VITE_GEMINI_API_KEY` is set in Vercel Environment Variables
+- Verify `GEMINI_API_KEY` is set in Vercel Environment Variables
 - Redeploy after setting the environment variable
 - Check that the variable is set for the correct environment (Production/Preview)
 

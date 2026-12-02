@@ -2,18 +2,25 @@
  * @license
  * SPDX-License-Identifier: Apache-2.0
  */
-import { GoogleGenAI } from "@google/genai";
-import type { GenerateContentResponse } from "@google/genai";
+type Part = { text?: string; inlineData?: { mimeType: string; data: string } };
+type GenerateContentResponse = { candidates?: { content?: { parts?: Part[] } }[] };
 
-const API_KEY = (import.meta.env.VITE_GEMINI_API_KEY as string) || "";
-
-if (!API_KEY) {
-  throw new Error(
-    "GEMINI_API_KEY environment variable is not set. Please set VITE_GEMINI_API_KEY in your environment or Vercel dashboard.",
-  );
+// Calls our own /api/gemini function; the API key lives on the server, not in this bundle.
+// Errors carry the upstream JSON so the retry logic below can still spot 429 / INTERNAL.
+async function generate(model: string, parts: Part[]): Promise<GenerateContentResponse> {
+  const res = await fetch("/api/gemini", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ model, parts }),
+  });
+  const json = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(JSON.stringify(json?.error ?? { code: res.status }));
+  return json;
 }
 
-const ai = new GoogleGenAI({ apiKey: API_KEY });
+function responseText(response: GenerateContentResponse): string {
+  return response.candidates?.[0]?.content?.parts?.map((p) => p.text ?? "").join("") ?? "";
+}
 
 // --- Helper Functions ---
 
@@ -25,22 +32,14 @@ export async function analyzeCharacterFeatures(
     if (!match) return "A person.";
     const [, mimeType, base64Data] = match;
 
-    const response = await ai.models.generateContent({
-      model: "gemini-2.5-flash",
-      contents: [
-        {
-          role: "user",
-          parts: [
-            { inlineData: { mimeType, data: base64Data } },
-            {
-              text: "Describe the person in this photo in extreme detail. Focus strictly on their facial identity: bone structure, face shape, eye shape and color, nose shape, lip shape, jawline, skin tone, prominent distinguishing features (freckles, moles, wrinkles), and natural hair color/type. Output only the description, ignoring any modern clothing or background.",
-            },
-          ],
-        },
-      ],
-    });
+    const response = await generate("gemini-2.5-flash", [
+      { inlineData: { mimeType, data: base64Data } },
+      {
+        text: "Describe the person in this photo in extreme detail. Focus strictly on their facial identity: bone structure, face shape, eye shape and color, nose shape, lip shape, jawline, skin tone, prominent distinguishing features (freckles, moles, wrinkles), and natural hair color/type. Output only the description, ignoring any modern clothing or background.",
+      },
+    ]);
 
-    return response.text || "A person.";
+    return responseText(response) || "A person.";
   } catch (error) {
     console.error("Error analyzing character:", error);
     return "A person.";
@@ -86,7 +85,7 @@ function processGeminiResponse(response: GenerateContentResponse): string {
     return `data:${mimeType};base64,${data}`;
   }
 
-  const textResponse = response.text;
+  const textResponse = responseText(response);
   console.error("API did not return an image. Response:", textResponse);
   throw new Error(
     `The AI model responded with text instead of an image: "${textResponse || "No text response received."}"`,
@@ -100,18 +99,15 @@ function processGeminiResponse(response: GenerateContentResponse): string {
  * @returns The GenerateContentResponse from the API.
  */
 async function callGeminiWithRetry(
-  imagePart: object,
-  textPart: object,
+  imagePart: Part,
+  textPart: Part,
 ): Promise<GenerateContentResponse> {
   const maxRetries = 3;
   const initialDelay = 1000;
 
   for (let attempt = 1; attempt <= maxRetries; attempt++) {
     try {
-      return await ai.models.generateContent({
-        model: "gemini-2.5-flash-image",
-        contents: { parts: [imagePart, textPart] },
-      });
+      return await generate("gemini-2.5-flash-image", [imagePart, textPart]);
     } catch (error) {
       console.error(
         `Error calling Gemini API (Attempt ${attempt}/${maxRetries}):`,

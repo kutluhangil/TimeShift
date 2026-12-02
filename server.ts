@@ -4,6 +4,7 @@ import fs from "fs";
 import path from "path";
 import { v4 as uuidv4 } from "uuid";
 import { fileURLToPath } from 'url';
+import gemini from './api/gemini';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -23,6 +24,8 @@ async function startServer() {
   }
 
   // API Route to save a shareable image
+  app.post("/api/gemini", gemini);
+
   app.post("/api/share", (req, res) => {
     try {
       const { imageParams, type, thumbnail } = req.body;
