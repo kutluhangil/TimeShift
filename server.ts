@@ -18,9 +18,9 @@ async function startServer() {
   app.use(express.urlencoded({ limit: '50mb', extended: true }));
 
   // Ensure the shares directory exists
-  const sharesDir = path.join(process.cwd(), 'shares');
+  const sharesDir = process.env.SHARES_DIR || path.join(process.cwd(), 'shares');
   if (!fs.existsSync(sharesDir)) {
-      fs.mkdirSync(sharesDir);
+      fs.mkdirSync(sharesDir, { recursive: true });
   }
 
   // API Route to save a shareable image
@@ -178,7 +178,7 @@ async function startServer() {
   } else {
     const distPath = path.join(process.cwd(), 'dist');
     app.use(express.static(distPath));
-    app.get('*', (req, res) => {
+    app.use((_req, res) => {
       res.sendFile(path.join(distPath, 'index.html'));
     });
   }

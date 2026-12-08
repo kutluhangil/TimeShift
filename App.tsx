@@ -9,7 +9,7 @@ import PolaroidCard from './components/PolaroidCard';
 import { createAlbumPage, ImageEffect } from './lib/albumUtils';
 import Footer from './components/Footer';
 import LandingPage from './components/LandingPage';
-import { playClickSound, playUploadSound, playShutterSound, playSuccessSound, playRegenerateSound } from './lib/sounds';
+import { playClickSound, playUploadSound, playShutterSound, playSuccessSound, playRegenerateSound, setMuted } from './lib/sounds';
 import { Settings, X, RotateCcw, Loader2, Edit2 } from 'lucide-react';
 import { createThumbnail } from './lib/albumUtils';
 import { cn, downloadDataUrlAsFile } from './lib/utils';
@@ -417,7 +417,7 @@ ${customPrompt ? `5. Additional specific instructions: ${customPrompt}\n` : ''}$
     const handleShareAlbum = async () => {
         setIsSharing(true);
         try {
-            const imageData = Object.entries(generatedImages)
+            const imageData = Object.entries<GeneratedImage>(generatedImages)
                 .filter(([, image]) => image.status === 'done' && image.url)
                 .reduce((acc, [decade, image]) => {
                     acc[decade] = image!.url!;
@@ -460,7 +460,7 @@ ${customPrompt ? `5. Additional specific instructions: ${customPrompt}\n` : ''}$
     };
 
     const handleDownloadAlbum = async () => {
-        const imageData = Object.entries(generatedImages)
+        const imageData = Object.entries<GeneratedImage>(generatedImages)
             .filter(([, image]) => image.status === 'done' && image.url)
             .reduce((acc, [decade, image]) => {
                 acc[decade] = image!.url!;

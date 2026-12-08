@@ -52,7 +52,7 @@ export default function LandingPage({ onStart }: LandingPageProps) {
           transition={{ duration: 0.8, delay: 0.2, ease: "easeOut" }}
           className="text-lg md:text-xl text-neutral-400 mb-12 max-w-2xl leading-relaxed text-balance"
         >
-          Upload a single photo and watch our AI reimagine you in authentic, photorealistic styles from the 1950s to the 2000s. Experience your ultimate time machine journey in seconds.
+          Upload a single photo and watch our AI reimagine you in authentic, photorealistic styles from the 1920s to the 2010s. Experience your ultimate time machine journey in seconds.
         </motion.p>
 
         {/* Demo Animation Area */}
