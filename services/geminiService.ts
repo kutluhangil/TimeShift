@@ -115,11 +115,13 @@ async function callGeminiWithRetry(
       );
       const errorMessage =
         error instanceof Error ? error.message : JSON.stringify(error);
+      // SITE_LIMIT is our own hourly or daily limit: retrying within seconds cannot help.
       const isRetryableError =
-        errorMessage.includes('"code":500') ||
-        errorMessage.includes("INTERNAL") ||
-        errorMessage.includes("429") ||
-        errorMessage.includes("RESOURCE_EXHAUSTED");
+        !errorMessage.includes("SITE_LIMIT") &&
+        (errorMessage.includes('"code":500') ||
+          errorMessage.includes("INTERNAL") ||
+          errorMessage.includes("429") ||
+          errorMessage.includes("RESOURCE_EXHAUSTED"));
 
       if (isRetryableError && attempt < maxRetries) {
         const delay = initialDelay * Math.pow(2, attempt); // Slightly longer exponential backoff

@@ -1,9 +1,10 @@
 import express from "express";
 import fs from "fs";
 import path from "path";
-import { v4 as uuidv4 } from "uuid";
+import { v4 as uuidv4, validate } from "uuid";
 import { fileURLToPath } from 'url';
 import gemini from './api/gemini';
+import { rateLimit } from './server/rateLimit';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -11,6 +12,22 @@ const __dirname = path.dirname(__filename);
 async function startServer() {
   const app = express();
   const PORT = Number(process.env.PORT) || 3000;
+
+  // One album is about 11 Gemini calls (one analysis, ten decades), more with retries.
+  app.use("/api/gemini", rateLimit({
+    perIp: 60,
+    perDay: 300,
+    reject: (res) => res.json({ error: { code: 429, status: "SITE_LIMIT", message: "Usage limit reached. Please try again later." } }),
+  }));
+  const shareLimit = rateLimit({
+    perIp: 20,
+    perDay: 200,
+    reject: (res) => res.json({ error: "Share limit reached. Please try again later." }),
+  });
+  app.use("/api/share", (req, res, next) => (req.method === "POST" ? shareLimit(req, res, next) : next()));
+
+  // Share ids end up in file paths and in HTML, so only the UUIDs created below are accepted.
+  app.param("id", (_req, res, next, id) => (validate(id) ? next() : res.status(404).send("Share not found")));
 
   // Increase payload limit because base64 images can be quite large
   app.use(express.json({ limit: '50mb' }));
@@ -177,6 +194,8 @@ async function startServer() {
     app.use(vite.middlewares);
   } else {
     const distPath = path.join(process.cwd(), 'dist');
+    // Vite puts a content hash in these names, so they never change.
+    app.use("/assets", express.static(path.join(distPath, "assets"), { immutable: true, maxAge: "1y", fallthrough: false }));
     app.use(express.static(distPath));
     app.use((_req, res) => {
       res.sendFile(path.join(distPath, 'index.html'));
