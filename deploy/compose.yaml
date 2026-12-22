@@ -4,7 +4,7 @@ services:
     image: node:22-alpine
     user: "1000:1000"
     working_dir: /app
-    command: ["./node_modules/.bin/tsx", "server.ts"]
+    command: ["node", "dist-server/server.mjs"]
     restart: unless-stopped
     read_only: true
     tmpfs: [/tmp]

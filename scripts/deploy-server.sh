@@ -13,15 +13,16 @@ site=https://timeshift.kutluhangil.dev
 
 ssh "$host" "mkdir -p $dir/src $dir/app $dir/shares"
 rsync -az --delete \
-  --exclude node_modules --exclude dist --exclude .git \
+  --exclude node_modules --exclude dist --exclude dist-server --exclude .git \
   --exclude '.env*' --exclude deploy/tunnel.env --exclude deploy/.env \
   "$repo/" "$host:$dir/src/"
 
 ssh "$host" "docker run --rm --user 1000:1000 -e HOME=/tmp -v $dir:/work -w /work/src node:22-alpine sh -c '
   npm ci --no-audit --no-fund &&
   npm run build &&
+  npm run build:server &&
   rm -rf /work/app/* &&
-  cp -a dist server.ts api package.json /work/app/ &&
+  cp -a dist dist-server package.json /work/app/ &&
   cp -a node_modules /work/app/node_modules
 '"
 
